@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Click to Care — Prototype (Admin & User)</title>
+<meta name="description" content="Click to Care prototype with Admin (CRUD) and User (view-only) modes. Single-file HTML/CSS/JS.">
+<style>
+:root{
+--bg:#041226; --panel:#071428; --muted:#98b0c9; --text:#e6f7ff;
+--accent:#22d3ee; --accent2:#34d399; --danger:#ff6b6b; --glass: rgba(255,255,255,0.03);
+--border: rgba(255,255,255,0.04);
+--radius:12px; --maxw:1100px; --shadow: 0 8px 30px rgba(2,6,23,0.6);
+--mono: "Segoe UI", Roboto, Arial, sans-serif;
+}
+:root.theme-light{
+--bg:#f6fbff; --panel:#ffffff; --muted:#4b6b86; --text:#0f172a;
+--accent:#0ea5e9; --accent2:#10b981; --danger:#ef4444; --glass: rgba(15,23,42,0.04);
+--border: rgba(2,6,23,0.08);
+--shadow: 0 8px 24px rgba(2,6,23,0.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+margin:0; font-family:var(--mono); color:var(--text); background:linear-gradient(180deg,#021028,#041226);
+-webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; line-height:1.45;
+}
+:root.theme-light body{ background:linear-gradient(180deg,#eaf6ff,#f6fbff); }
+.container{width:min(var(--maxw),94%); margin:22px auto 60px}
+
+/* header */
+.header{
+display:flex; align-items:center; justify-content:space-between; gap:12px;
+background:linear-gradient(180deg,#061633,#071428); padding:14px; border-radius:14px; border:1px solid var(--border);
+}
+:root.theme-light .header{ background:linear-gradient(180deg,#ffffff,#f5fbff); }
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+width:46px;height:46px;border-radius:10px;display:grid;place-items:center;
+background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#001;font-weight:800;overflow:hidden
+}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.brand h1{font-size:18px;margin:0}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+
+/* nav */
+.nav{display:flex;gap:10px;align-items:center}
+.nav a{color:var(--text);text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:700}
+.nav a:hover{background:var(--glass)}
+.mode-pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:800;color:var(--muted)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.small-btn{border:1px solid var(--border); background:transparent; color:var(--text); padding:6px 10px; border-radius:10px; cursor:pointer; font-weight:700}
+.small-btn:hover{background:var(--glass)}
+
+/* layout */
+.grid{display:grid;grid-template-columns:1fr 380px;gap:18px;margin-top:18px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,#071427,#061226);border-radius:12px;padding:14px;border:1px solid var(--border);box-shadow:var(--shadow)}
+:root.theme-light .panel{background:linear-gradient(180deg,#ffffff,#f8fdff)}
+
+/* sections */
+.section-title{color:var(--accent);margin:0 0 8px 0;font-size:15px}
+.lead{color:var(--muted);margin:0 0 12px 0;font-size:14px}
+
+/* search */
+.controls{display:flex;gap:8px;margin-bottom:12px}
+.controls input{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text)}
+.controls button{padding:9px 12px;border-radius:10px;border:none;cursor:pointer;background:transparent;color:var(--text);border:1px solid var(--border)}
+
+/* table */
+.table-wrap{overflow:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:720px}
+thead th{position:sticky;top:0;background:linear-gradient(180deg,#081428,#071225);padding:12px 14px;text-align:left;color:var(--muted);font-size:13px;border-bottom:1px solid var(--border)}
+:root.theme-light thead th{background:linear-gradient(180deg,#e6f4ff,#eaf6ff)}
+tbody td{padding:12px 14px;border-bottom:1px dashed var(--border);font-size:14px;color:var(--text)}
+tbody tr:hover td{background:rgba(255,255,255,0.01)}
+:root.theme-light tbody tr:hover td{background:rgba(15,23,42,0.02)}
+.small{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid var(--border);font-weight:800}
+.pill.pending{background:rgba(59,130,246,0.12); color:#93c5fd}
+.pill.training{background:rgba(234,179,8,0.12); color:#fde68a}
+.pill.deployed{background:rgba(16,185,129,0.12); color:#a7f3d0}
+
+/* buttons */
+.btn{padding:8px 10px;border-radius:10px;border:none;cursor:pointer;font-weight:800}
+.btn.primary{background:linear-gradient(90deg,#ef4444,#10b981);color:#002}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.warn{background:linear-gradient(90deg,#ffcf67,#ff9a6b);color:#001}
+.btn.danger{background:linear-gradient(90deg,#ff7b7b,#ff4b4b);color:#fff}
+
+/* forms & modal */
+.form .field{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.form input,.form select{padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text)}
+.req{color:var(--danger);margin-left:4px}
+.pass-wrap{display:flex;gap:8px}
+.pass-wrap input{flex:1}
+.toggle-eye{border:1px solid var(--border);background:transparent;border-radius:10px;padding:0 10px;cursor:pointer}
+.sep{border:none;border-top:1px dashed var(--border);margin:16px 0}
+.tiny{font-size:12px;color:var(--muted)}
+footer{margin-top:18px;color:var(--muted);text-align:center}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal{width:min(460px,96%);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:14px}
+.modal header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.close-x{border:1px solid var(--border);background:transparent;border-radius:10px;padding:0 10px;cursor:pointer}
+</style>
+
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@2.4.1/dist/email.min.js"></script>
+<script>
+(function(){ emailjs.init("LvTrGlFaLFe-8Sdsn"); })(); /* public key mo */
+</script>
+</head>
+
+<body>
+<div class="container" id="app">
+<header class="header">
+<div class="brand">
+<div class="logo">
+<img id="logoImg" alt="Logo" style="display:none">
+<span id="logoFallback">CC</span>
+</div>
+<div>
+<h1>Click to Care</h1>
+<p class="small">Web Training Center & Tracking Hub — Prototype</p>
+</div>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px">
+<nav class="nav" id="topnav" aria-label="Main navigation" style="display:none">
+<a href="#" data-target="about" class="nav-link">About</a>
+<a href="#" data-target="training" class="nav-link">Training</a>
+<a href="#" data-target="tracking" class="nav-link">Tracking</a>
+<a href="#" data-target="partners" class="nav-link">Partners</a>
+<a href="#" data-target="applications" class="nav-link admin-only" style="display:none">Applications</a>
+<a href="#" data-target="settings" class="nav-link admin-only" style="display:none">Settings</a>
+<a href="#" data-target="contact" class="nav-link">Contact</a>
+</nav>
+<div class="header-actions">
+<button id="themeToggle" class="small-btn" title="Light/Dark">🌗 Theme</button>
+<button id="logoutBtn" class="small-btn" style="display:none">Logout</button>
+</div>
+<div class="mode-pill" id="modePill">Mode: Visitor</div>
+</div>
+</header>
+
+<!-- LANDING -->
+<div id="landing" class="panel landing">
+<h2 class="section-title">Welcome — Choose Mode</h2>
+<p class="lead">Piliin kung pupunta ka bilang Admin (may CRUD) o User (view-only).</p>
+<div class="choice" style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="choice-admin btn primary" id="btnAdmin">Login as Admin</button>
+<button class="choice-user btn ghost" id="btnUser">Continue as User</button>
+<button class="choice-reset btn warn" id="btnReset">Reset Sample Data</button>
+</div>
+<p class="small" id="loginNote">Admin access requires login.</p>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+<div class="grid">
+<!-- LEFT -->
+<main class="panel" id="contentArea">
+<!-- Sections -->
+<section id="about" class="app-section" style="display:none">
+<h2 class="section-title">About — Click to Care</h2>
+<p class="lead">Feasibility prototype for a Web Training Center & Tracking Hub for kasambahay in Cabanatuan City.</p>
+</section>
+
+<section id="training" class="app-section" style="display:none">
+<h2 class="section-title">Training Programs</h2>
+<ul>
+<li>Household Basics</li>
+<li>Child & Elder Care</li>
+<li>Professional Conduct</li>
+<li>Home Safety</li>
+<li>Cooking Essentials</li>
+</ul>
+</section>
+
+<!-- TRACKING: synced sa Applications -->
+<section id="tracking" class="app-section" style="display:none">
+<h2 class="section-title">Tracking Hub</h2>
+<p class="lead">Real-time view ng status ng lahat ng applications (Pending / Training / Deployed).</p>
+
+<div class="controls">
+<select id="trackingFilter">
+<option value="">All Status</option>
+<option value="Pending">Pending</option>
+<option value="Training">Training</option>
+<option value="Deployed">Deployed</option>
+</select>
+<input id="trackingSearch" placeholder="Search name, agency, assignment...">
+<button class="btn ghost" id="trackingClear">Clear</button>
+</div>
+
+<div class="table-wrap" style="margin-top:8px">
+<table id="trackingTable">
+<thead>
+<tr><th>Submitted</th><th>Name</th><th>Agency</th><th>Assignment</th><th>Status</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="small" id="trackingCount">0 record(s)</p>
+</section>
+
+<section id="partners" class="app-section" style="display:none">
+<h2 class="section-title">Partners / Companies</h2>
+<p class="lead">Admin can add/edit/delete. User can apply.</p>
+
+<div class="controls">
+<input id="search" placeholder="Search company, training, address..." />
+<button id="clearSearch" class="btn ghost">Clear</button>
+<button id="exportCSV" class="btn ghost">Export CSV</button>
+</div>
+
+<div class="table-wrap" style="margin-top:8px">
+<table id="companiesTable">
+<thead>
+<tr><th>Ref ID</th><th>Company</th><th>Address</th><th>Contact</th><th>Trainings</th><th>Created</th><th>Updated</th><th>Actions</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<p id="status" class="tiny" style="margin-top:8px">Status: ready</p>
+</section>
+
+<!-- Admin: Applications -->
+<section id="applications" class="app-section" style="display:none">
+<h2 class="section-title">Applications</h2>
+<p class="lead">Baguhin ang status ng bawat application. Auto-save sa LocalStorage.</p>
+<div class="controls">
+<select id="appsFilter">
+<option value="">All Status</option>
+<option value="Pending">Pending</option>
+<option value="Training">Training</option>
+<option value="Deployed">Deployed</option>
+</select>
+<input id="appsSearch" placeholder="Search name, email, company...">
+<button id="appsClear" class="btn ghost">Clear</button>
+</div>
+<div class="table-wrap" style="margin-top:8px">
+<table id="applicationsTable">
+<thead>
+<tr>
+<th>Submitted</th><th>Company</th><th>Name</th><th>Email</th><th>Age</th><th>Sex</th><th>Course</th><th>Birthday</th><th>Address</th><th>Civil</th><th>Mobile</th><th>Status</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="small" id="appsStatus">0 application(s)</p>
+</section>
+
+<!-- Admin: Settings -->
+<section id="settings" class="app-section" style="display:none">
+<h2 class="section-title">Settings (Admin)</h2>
+<p class="lead">Update admin username, email and password. Saved in this browser’s LocalStorage.</p>
+
+<div class="form">
+<div class="field"><label>Admin Username *</label><input id="setUsername" type="text" required placeholder="admin"></div>
+<div class="field"><label>Admin Email *</label><input id="setEmail" type="email" required placeholder="admin@clicktocare.com"></div>
+<div class="field">
+<label>New Password *</label>
+<div class="pass-wrap">
+<input id="setPassword" type="password" required placeholder="••••••••">
+<button type="button" class="toggle-eye" data-target="setPassword">👁</button>
+</div>
+</div>
+
+<hr class="sep">
+<h3 class="section-title">Brand Logo</h3>
+<p class="small">Upload PNG/JPG. Stored locally and visible to both Admin & User.</p>
+<div class="field"><input id="logoFile" type="file" accept="image/*"></div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn primary" id="saveSettings">Save Settings</button>
+<button class="btn ghost" id="cancelSettings" type="button">Cancel</button>
+<button class="btn warn" id="removeLogo" type="button">Remove Logo</button>
+</div>
+<p class="small" id="settingsMsg"></p>
+</div>
+
+<hr class="sep">
+<h3 class="section-title">Email Notifications</h3>
+<p class="small">Using EmailJS (<code>service_rmp2o8a</code> / <code>template_yrg3cqi</code>).</p>
+</section>
+
+<!-- USER: Application Form -->
+<section id="apply" class="app-section" style="display:none">
+<h2 class="section-title">Application Form</h2>
+<p class="lead">Please complete all fields. <span class="small">Company: <strong id="applyCompany"></strong></span></p>
+<form id="applicationForm" class="form">
+<div class="field"><label>Email<span class="req">*</span></label><input name="email" type="email" required placeholder="you@gmail.com"></div>
+<div class="field"><label>Full Name<span class="req">*</span></label><input name="name" type="text" required placeholder="Juan Dela Cruz"></div>
+<div class="field"><label>Age<span class="req">*</span></label><input name="age" type="number" min="18" required placeholder="18"></div>
+<div class="field"><label>Sex<span class="req">*</span></label>
+<select name="sex" required><option value="">—</option><option>Male</option><option>Female</option><option>Prefer not to say</option></select>
+</div>
+<div class="field"><label>Course / Highest Education<span class="req">*</span></label><input name="course" type="text" required placeholder="e.g., HS Graduate"></div>
+<div class="field"><label>Birthday<span class="req">*</span></label><input name="birthday" type="date" required></div>
+<div class="field"><label>Address<span class="req">*</span></label><input name="address" type="text" required placeholder="Street, Barangay, City"></div>
+<div class="field"><label>Civil Status<span class="req">*</span></label>
+<select name="civil" required><option value="">—</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select>
+</div>
+<div class="field"><label>Mobile<span class="req">*</span></label><input name="mobile" type="text" required placeholder="+63 9xx xxx xxxx"></div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn primary" type="submit">Submit Application</button>
+<button class="btn ghost" type="button" id="cancelApply">Cancel</button>
+</div>
+<p class="small" id="formError" style="color:var(--danger)"></p>
+</form>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="app-section" style="display:none">
+<h2 class="section-title">Contact Us</h2>
+<p class="lead">Reach us via email:</p>
+<ul>
+<li>
+<a id="gmailCompose" class="btn ghost" target="_blank"
+href="https://mail.google.com/mail/?view=cm&fs=1&to=neust.fideljr.roquedc@gmail.com&su=Inquiry%20about%20Click%20to%20Care">
+✉️ Compose in Gmail
+</a>
+</li>
+<li style="margin-top:8px">
+<a id="mailtoLink" class="btn ghost"
+href="mailto:neust.fideljr.roquedc@gmail.com?subject=Inquiry%20about%20Click%20to%20Care">
+📧 Open default mail app
+</a>
+</li>
+</ul>
+</section>
+</main>
+
+<!-- RIGHT -->
+<aside class="panel form" id="sidePanel">
+<!-- Admin controls -->
+<div id="adminControls" style="display:none">
+<h3 class="section-title">Admin: Add / Edit Company</h3>
+<form id="companyForm">
+<input type="hidden" id="editingId" value="">
+<div class="field"><label>Company Name *</label><input id="companyName" type="text" placeholder="Hal. ABC Household Services" required></div>
+<div class="field"><label>Address</label><input id="companyAddress" type="text" placeholder="Street, Barangay, Cabanatuan City"></div>
+<div class="field"><label>Contact (name / phone / email)</label><input id="companyContact" type="text" placeholder="Maria • +63 9xx • maria@email.com"></div>
+<div class="field"><label>Preferred Trainings (comma-separated)</label><input id="companyNeeds" type="text" placeholder="Household Basics, Child & Elder Care"></div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn primary" type="submit" id="saveBtn">Add & Save</button>
+<button class="btn ghost" type="button" id="clearForm">Clear</button>
+</div>
+<p class="tiny" style="margin-top:8px">Note: LocalStorage only (per browser).</p>
+</form>
+</div>
+
+<!-- User view -->
+<div id="userInfo" style="display:none">
+<h3 class="section-title">User View</h3>
+<p class="lead">Makakakita ka ng companies at training programs. Para mag-manage, lumipat sa Admin.</p>
+</div>
+</aside>
+</div>
+
+<footer>
+Prototype — Click to Care • Cabanatuan City • <span id="recordsCount">0</span> records
+</footer>
+</div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-backdrop" id="loginModal">
+<div class="modal">
+<header>
+<h3>Admin Login</h3>
+<button class="close-x" id="closeLogin">✕</button>
+</header>
+<div class="form">
+<div class="field"><label>Username or Email<span class="req">*</span></label><input id="loginUser" type="text" required></div>
+<div class="field">
+<label>Password<span class="req">*</span></label>
+<div class="pass-wrap">
+<input id="loginPass" type="password" required>
+<button type="button" class="toggle-eye" data-target="loginPass">👁</button>
+</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn primary" id="doLogin">Login</button>
+<button class="btn ghost" id="cancelLogin" type="button">Cancel</button>
+</div>
+<p class="small" id="loginErr" style="color:var(--danger)"></p>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+/* ---------- Keys & helpers ---------- */
+const STORAGE_KEY = 'clicktocare_companies_v2';
+const APPS_KEY = 'clicktocare_applications_v3'; // v3: gamit na ang refId (stable) hindi index
+const AUTH_KEY = 'clicktocare_admin_auth_v1';
+const THEME_KEY = 'clicktocare_theme';
+const LOGO_KEY = 'clicktocare_logo_dataurl';
+const SESSION_KEY = 'clicktocare_session_v1';
+const LAST_SECTION_KEY = 'clicktocare_last_section';
+
+const genId = (p='CC') => p+'-'+Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).slice(-4);
+const nowISO = (ts=Date.now()) => (new Date(ts)).toISOString().slice(0,19).replace('T',' ');
+
+const loadAll = () => { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e){ return {}; } };
+const saveAll = (obj) => localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+
+const loadApps = () => { try{ return JSON.parse(localStorage.getItem(APPS_KEY)) || []; } catch(e){ return []; } };
+const saveApps = (arr) => localStorage.setItem(APPS_KEY, JSON.stringify(arr));
+
+const loadAuth = () => {
+try{ return JSON.parse(localStorage.getItem(AUTH_KEY)) || { username:'admin', email:'admin@clicktocare.com', password:'admin123' }; }
+catch(e){ return { username:'admin', email:'admin@clicktocare.com', password:'admin123' }; }
+};
+const saveAuth = (a) => localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+
+const loadSession = () => { try{ return JSON.parse(localStorage.getItem(SESSION_KEY)) || {mode:'visitor', section:'about'}; }catch(e){ return {mode:'visitor', section:'about'}; } };
+const saveSession = (s) => { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); localStorage.setItem(LAST_SECTION_KEY, s.section||'about'); };
+
+/* ---------- Sample data ---------- */
+function ensureSample(){
+const all = loadAll();
+if(Object.keys(all).length === 0){
+const demo = [
+{ company:'Nova Kasambahay Agency', address:'Brgy. San Jose, Cabanatuan City', contact:'Maria D. • +63 912 345 6789 • maria@novakasambahay.com', needs:['Household Basics','Child & Elder Care'], createdAt: Date.now()-864000000, updatedAt: Date.now()-259200000 },
+{ company:'Prime Home Helpers', address:'Brgy. Centro 2, Cabanatuan City', contact:'Liza D. • +63 917 555 8877 • liza@primehelpers.ph', needs:['Professional Conduct','Home Safety'], createdAt: Date.now()-1728000000, updatedAt: Date.now()-432000000 },
+{ company:'CityCare Agency', address:'Brgy. San Vicente, Cabanatuan City', contact:'Ronaldo R. • +63 918 333 2244 • ron@citycare.ph', needs:['Cooking Essentials','Home Safety'], createdAt: Date.now()-172800000, updatedAt: Date.now()-86400000 }
+];
+const map = {};
+demo.forEach(d => { const id=genId('CCP'); map[id]= {...d, id }; });
+saveAll(map);
+}
+
+// sample applications
+const apps = loadApps();
+if(apps.length===0){
+const seed = [
+{ refId: genId('APP'), submitted_at: nowISO(Date.now()-86400000*6), company:'Nova Kasambahay Agency', name:'Maria Santos', email:'maria@example.com', age:'24', sex:'Female', course:'HS Graduate', birthday:'2001-02-14', address:'Brgy. San Jose', civil:'Single', mobile:'+63 912 111 2222', assignment:'Child Care', status:'Deployed' },
+{ refId: genId('APP'), submitted_at: nowISO(Date.now()-86400000*3), company:'CityCare Agency', name:'Jonalyn Cruz', email:'jonalyn@example.com', age:'22', sex:'Female', course:'HS Graduate', birthday:'2003-05-08', address:'Brgy. San Vicente', civil:'Single', mobile:'+63 915 333 4444', assignment:'Household Basics', status:'Training' },
+{ refId: genId('APP'), submitted_at: nowISO(Date.now()-86400000), company:'Prime Home Helpers', name:'Angela Dela Cruz',email:'angela@example.com', age:'25', sex:'Female', course:'2yr Vocational', birthday:'1999-08-21', address:'Centro 2', civil:'Single', mobile:'+63 917 777 8888', assignment:'Cooking Essentials', status:'Pending' }
+];
+saveApps(seed);
+}
+}
+
+// ---------- DOM refs ----------
+const landing = document.getElementById('landing');
+const mainApp = document.getElementById('mainApp');
+const topnav = document.getElementById('topnav');
+const modePill = document.getElementById('modePill');
+const btnAdmin = document.getElementById('btnAdmin');
+const btnUser = document.getElementById('btnUser');
+const btnReset = document.getElementById('btnReset');
+const navLinks = document.querySelectorAll('.nav-link');
+const companiesTableBody = document.querySelector('#companiesTable tbody');
+const statusEl = document.getElementById('status');
+const recCount = document.getElementById('recordsCount');
+const adminControls = document.getElementById('adminControls');
+const userInfo = document.getElementById('userInfo');
+const logoutBtn = document.getElementById('logoutBtn');
+const themeToggle = document.getElementById('themeToggle');
+const logoImg = document.getElementById('logoImg');
+const logoFallback = document.getElementById('logoFallback');
+
+const form = document.getElementById('companyForm');
+const editingId = document.getElementById('editingId');
+const nameInput = document.getElementById('companyName');
+const addressInput = document.getElementById('companyAddress');
+const contactInput = document.getElementById('companyContact');
+const needsInput = document.getElementById('companyNeeds');
+const saveBtn = document.getElementById('saveBtn');
+const clearFormBtn = document.getElementById('clearForm');
+
+const searchInput = document.getElementById('search');
+const clearSearch = document.getElementById('clearSearch');
+const exportCSV = document.getElementById('exportCSV');
+
+// Applications/Admin Settings
+const appsTableBody = document.querySelector('#applicationsTable tbody');
+const appsStatus = document.getElementById('appsStatus');
+const appsFilter = document.getElementById('appsFilter');
+const appsSearch = document.getElementById('appsSearch');
+const appsClear = document.getElementById('appsClear');
+
+const setUsername = document.getElementById('setUsername');
+const setEmail = document.getElementById('setEmail');
+const setPassword = document.getElementById('setPassword');
+const saveSettings = document.getElementById('saveSettings');
+const cancelSettings = document.getElementById('cancelSettings');
+const settingsMsg = document.getElementById('settingsMsg');
+const logoFile = document.getElementById('logoFile');
+const removeLogoBtn = document.getElementById('removeLogo');
+
+// Apply form
+const applyCompanyEl = document.getElementById('applyCompany');
+const applicationForm = document.getElementById('applicationForm');
+const cancelApply = document.getElementById('cancelApply');
+const formError = document.getElementById('formError');
+
+// Login modal
+const loginModal = document.getElementById('loginModal');
+const doLogin = document.getElementById('doLogin');
+const closeLogin = document.getElementById('closeLogin');
+const cancelLogin = document.getElementById('cancelLogin');
+const loginUser = document.getElementById('loginUser');
+const loginPass = document.getElementById('loginPass');
+const loginErr = document.getElementById('loginErr');
+const adminOnlyLinks = document.querySelectorAll('.admin-only');
+
+// Tracking DOM
+const trackingTableBody = document.querySelector('#trackingTable tbody');
+const trackingFilter = document.getElementById('trackingFilter');
+const trackingSearch = document.getElementById('trackingSearch');
+const trackingClear = document.getElementById('trackingClear');
+const trackingCount = document.getElementById('trackingCount');
+
+// password eye toggles
+document.querySelectorAll('.toggle-eye').forEach(btn=>{
+btn.addEventListener('click', ()=>{
+const targetId = btn.getAttribute('data-target');
+const input = document.getElementById(targetId);
+if(!input) return;
+input.type = input.type === 'password' ? 'text' : 'password';
+btn.textContent = input.type === 'password' ? '👁' : '🙈';
+});
+});
+
+// state
+let mode = 'visitor';
+let auth = loadAuth();
+let selectedCompany = null;
+
+// ---------- Theme ----------
+(function initTheme(){
+const t = localStorage.getItem(THEME_KEY) || 'dark';
+if(t==='light') document.documentElement.classList.add('theme-light');
+})();
+themeToggle.addEventListener('click', ()=>{
+document.documentElement.classList.toggle('theme-light');
+localStorage.setItem(THEME_KEY, document.documentElement.classList.contains('theme-light') ? 'light':'dark');
+});
+
+// ---------- Logo ----------
+function loadLogo(){
+const data = localStorage.getItem(LOGO_KEY);
+if(data){
+logoImg.src = data;
+logoImg.style.display = 'block';
+logoFallback.style.display = 'none';
+} else {
+logoImg.removeAttribute('src');
+logoImg.style.display = 'none';
+logoFallback.style.display = 'grid';
+}
+}
+loadLogo();
+
+// ---------- UI helpers ----------
+function showSection(id){
+document.querySelectorAll('.app-section').forEach(s => s.style.display = (s.id === id ? '' : 'none'));
+navLinks.forEach(a => a.style.background = (a.dataset.target === id ? 'rgba(255,255,255,0.06)' : 'transparent'));
+window.scrollTo({top:0, behavior:'smooth'});
+saveSession({mode, section:id});
+if(id==='applications') renderApps();
+if(id==='tracking') renderTracking();
+if(id==='partners') render();
+}
+
+navLinks.forEach(a => {
+a.addEventListener('click', (e)=>{
+e.preventDefault();
+const target = a.dataset.target;
+showSection(target);
+if(target!=='apply') selectedCompany=null;
+});
+});
+
+// ---------- Mode switching ----------
+function showAdminLinks(visible){
+adminOnlyLinks.forEach(el => el.style.display = visible ? '' : 'none');
+}
+function enterAdmin(){
+mode='admin';
+modePill.textContent = 'Mode: Admin';
+landing.style.display = 'none';
+mainApp.style.display = '';
+topnav.style.display = '';
+adminControls.style.display = '';
+userInfo.style.display = 'none';
+logoutBtn.style.display = '';
+showAdminLinks(true);
+document.getElementById('loginNote').style.display='none';
+showSection(loadSession().section || 'partners');
+render();
+renderApps();
+loadSettingsForm();
+}
+function enterUser(){
+mode='user';
+modePill.textContent = 'Mode: User';
+landing.style.display = 'none';
+mainApp.style.display = '';
+topnav.style.display = '';
+adminControls.style.display = 'none';
+userInfo.style.display = '';
+logoutBtn.style.display = '';
+showAdminLinks(false);
+const sec = loadSession().section || 'about';
+showSection(sec);
+render();
+}
+function logout(){
+mode='visitor';
+landing.style.display = '';
+mainApp.style.display = 'none';
+topnav.style.display = 'none';
+adminControls.style.display = 'none';
+userInfo.style.display = 'none';
+logoutBtn.style.display = 'none';
+showAdminLinks(false);
+modePill.textContent = 'Mode: Visitor';
+selectedCompany=null;
+hideLogin();
+showSection('about');
+}
+
+btnAdmin.addEventListener('click', ()=> { showLogin(); });
+btnUser.addEventListener('click', enterUser);
+logoutBtn.addEventListener('click', logout);
+
+btnReset.addEventListener('click', ()=>{
+if(!confirm('Reset sample data?')) return;
+localStorage.removeItem(STORAGE_KEY);
+localStorage.removeItem(APPS_KEY);
+ensureSample();
+render();
+renderApps();
+renderTracking();
+alert('Sample data restored.');
+});
+
+// ---------- Login modal ----------
+function showLogin(){ loginModal.style.display='flex'; loginErr.textContent=''; loginUser.value=''; loginPass.value=''; loginUser.focus(); }
+function hideLogin(){ loginModal.style.display='none'; }
+document.getElementById('closeLogin').addEventListener('click', hideLogin);
+document.getElementById('cancelLogin').addEventListener('click', hideLogin);
+
+doLogin.addEventListener('click', ()=>{
+const u = (loginUser.value||'').trim().toLowerCase();
+const p = (loginPass.value||'').trim();
+auth = loadAuth();
+const ok = (u===auth.username.toLowerCase() || u===auth.email.toLowerCase()) && p===auth.password;
+if(ok){ hideLogin(); enterAdmin(); }
+else{ loginErr.textContent='Invalid credentials.'; }
+});
+
+// ---------- Companies CRUD ----------
+function render(){
+const all = loadAll();
+const keys = Object.keys(all).sort((a,b)=> (all[b].createdAt||0) - (all[a].createdAt||0));
+const q = (searchInput.value||'').toLowerCase().trim();
+companiesTableBody.innerHTML = '';
+let shown = 0;
+keys.forEach(k => {
+const r = all[k];
+const hay = (r.company + ' ' + r.address + ' ' + (r.needs||[]).join(' ') + ' ' + r.contact).toLowerCase();
+if(q && !hay.includes(q)) return;
+shown++;
+const tr = document.createElement('tr');
+const actions = (mode==='admin')
+? `<button class="btn ghost" data-action="edit" data-id="${r.id}">Edit</button>
+<button class="btn danger" data-action="delete" data-id="${r.id}">Delete</button>`
+: `<button class="btn primary" data-action="apply" data-id="${r.id}">Apply</button>`;
+tr.innerHTML = `
+<td class="small">${r.id}</td>
+<td>${escapeHtml(r.company||'—')}</td>
+<td>
+${escapeHtml(r.address||'—')}
+${r.address ? `<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.address)}" target="_blank" class="btn ghost small">📍 View Map</a>` : ''}
+</td>
+<td>${escapeHtml(r.contact||'—')}</td>
+<td>${escapeHtml((r.needs||[]).join(', '))}</td>
+<td class="small">${r.createdAt ? nowISO(r.createdAt) : '—'}</td>
+<td class="small">${r.updatedAt ? nowISO(r.updatedAt) : '—'}</td>
+<td>${actions}</td>
+`;
+companiesTableBody.appendChild(tr);
+});
+statusEl.textContent = `Status: ${shown} record(s) shown`;
+recCount.textContent = Object.keys(all).length;
+if(shown===0) companiesTableBody.innerHTML = `<tr><td colspan="8" class="small">Walang records.</td></tr>`;
+}
+
+function escapeHtml(s){ if(!s) return ''; return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+
+companiesTableBody.addEventListener('click', (e)=>{
+const btn = e.target.closest('button');
+if(!btn) return;
+const action = btn.dataset.action;
+const id = btn.dataset.id;
+if(action==='edit') loadToForm(id);
+if(action==='delete'){
+if(mode!=='admin'){ alert('Admin only.'); return; }
+if(confirm('Delete this?')){ const all=loadAll(); delete all[id]; saveAll(all); render(); }
+}
+if(action==='apply'){
+if(mode!=='user'){ alert('User mode only.'); return; }
+const all=loadAll(); const rec = all[id]; if(!rec){ alert('Record not found'); return; }
+openApply(rec.company);
+}
+});
+
+function loadToForm(id){
+const all=loadAll(); const r = all[id];
+if(!r){ alert('Record not found'); return; }
+editingId.value = id;
+nameInput.value = r.company || '';
+addressInput.value = r.address || '';
+contactInput.value = r.contact || '';
+needsInput.value = (r.needs||[]).join(', ');
+saveBtn.textContent = 'Save Changes';
+}
+
+form.addEventListener('submit', (e)=>{
+e.preventDefault();
+if(mode!=='admin'){ alert('Admin access required.'); return; }
+const id = editingId.value;
+const company = (nameInput.value||'').trim();
+if(!company){ alert('Punan ang Company name'); return; }
+const address = (addressInput.value||'').trim();
+const contact = (contactInput.value||'').trim();
+const needs = (needsInput.value||'').split(',').map(s=>s.trim()).filter(Boolean);
+const all = loadAll();
+if(id){
+if(!all[id]){ alert('Record missing'); return; }
+all[id] = {...all[id], company, address, contact, needs, updatedAt: Date.now()};
+saveAll(all); render(); clearForm();
+} else {
+const newId = genId('CCP');
+all[newId] = { id:newId, company, address, contact, needs, createdAt: Date.now() };
+saveAll(all); render(); clearForm();
+}
+});
+
+clearFormBtn.addEventListener('click', clearForm);
+function clearForm(){ editingId.value=''; nameInput.value=''; addressInput.value=''; contactInput.value=''; needsInput.value=''; saveBtn.textContent='Add & Save'; }
+
+// ---------- Applications (with stable refId & controls) ----------
+function pill(status){
+const s = (status||'').toLowerCase();
+if(s==='deployed') return '<span class="pill deployed">Deployed</span>';
+if(s==='training') return '<span class="pill training">Training</span>';
+return '<span class="pill pending">Pending</span>';
+}
+
+function renderApps(){
+const apps = [...loadApps()];
+const q = (appsSearch.value||'').toLowerCase().trim();
+const f = (appsFilter.value||'').toLowerCase();
+
+// sort by submitted desc (stable render)
+apps.sort((a,b)=> new Date(b.submitted_at) - new Date(a.submitted_at));
+
+appsTableBody.innerHTML='';
+let shown=0;
+
+apps.forEach(a=>{
+const hay = (a.company+' '+a.name+' '+a.email+' '+(a.assignment||'')).toLowerCase();
+if(q && !hay.includes(q)) return;
+if(f && (a.status||'').toLowerCase()!==f) return;
+shown++;
+
+// status controls
+let controls = '';
+if(a.status === 'Deployed'){
+controls = `
+${pill(a.status)}
+<select class="statusSelect" data-id="${a.refId}">
+<option ${a.status==='Pending'?'selected':''}>Pending</option>
+<option ${a.status==='Training'?'selected':''}>Training</option>
+<option ${a.status==='Deployed'?'selected':''}>Deployed</option>
+</select>`;
+} else {
+controls = `
+${pill(a.status)}
+<button class="btn primary btn-deploy" data-id="${a.refId}">Deploy</button>
+<select class="statusSelect" data-id="${a.refId}" title="Quick set">
+<option ${a.status==='Pending'?'selected':''}>Pending</option>
+<option ${a.status==='Training'?'selected':''}>Training</option>
+<option ${a.status==='Deployed'?'selected':''}>Deployed</option>
+</select>`;
+}
+
+const tr=document.createElement('tr');
+tr.innerHTML = `
+<td class="small">${escapeHtml(a.submitted_at||'')}</td>
+<td>${escapeHtml(a.company||'')}</td>
+<td>${escapeHtml(a.name||'')}</td>
+<td>${escapeHtml(a.email||'')}</td>
+<td>${escapeHtml(a.age||'')}</td>
+<td>${escapeHtml(a.sex||'')}</td>
+<td>${escapeHtml(a.course||'')}</td>
+<td>${escapeHtml(a.birthday||'')}</td>
+<td>${escapeHtml(a.address||'')}</td>
+<td>${escapeHtml(a.civil||'')}</td>
+<td>${escapeHtml(a.mobile||'')}</td>
+<td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${controls}</div></td>
+`;
+appsTableBody.appendChild(tr);
+});
+
+appsStatus.textContent = `${shown} application(s) shown • Total: ${loadApps().length}`;
+}
+
+// change via dropdown (by refId)
+appsTableBody.addEventListener('change', (e)=>{
+const sel = e.target.closest('.statusSelect');
+if(!sel) return;
+const refId = sel.dataset.id;
+const apps = loadApps();
+const idx = apps.findIndex(x=>x.refId===refId);
+if(idx<0) return;
+apps[idx].status = sel.value;
+saveApps(apps);
+renderApps();
+renderTracking();
+});
+
+// quick Deploy button
+appsTableBody.addEventListener('click', (e)=>{
+const btn = e.target.closest('.btn-deploy');
+if(!btn) return;
+const refId = btn.dataset.id;
+const apps = loadApps();
+const idx = apps.findIndex(x=>x.refId===refId);
+if(idx<0) return;
+apps[idx].status = 'Deployed';
+saveApps(apps);
+renderApps();
+renderTracking();
+});
+
+appsFilter.addEventListener('change', renderApps);
+appsSearch.addEventListener('input', renderApps);
+appsClear.addEventListener('click', ()=>{ appsSearch.value=''; appsFilter.value=''; renderApps(); });
+
+// ---------- Apply ----------
+function openApply(company){ 
+  selectedCompany = company; 
+  applyCompanyEl.textContent = company || ''; 
+  showSection('apply'); 
+}
+cancelApply.addEventListener('click', ()=>{ 
+  selectedCompany=null; 
+  showSection('partners'); 
+});
+
+// ---------- Apply with dual email send ----------
+applicationForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  formError.textContent='';
+
+  if(!selectedCompany){ 
+    formError.textContent='No company selected.'; 
+    return; 
+  }
+  if(!applicationForm.reportValidity()){ 
+    formError.textContent='Please complete all required fields.'; 
+    return; 
+  }
+
+  const data = Object.fromEntries(new FormData(applicationForm).entries());
+  const rec = {
+    refId: genId('APP'),
+    ...data,
+    company: selectedCompany,
+    assignment: inferAssignmentFromCompany(selectedCompany),
+    status: 'Training', // default kapag bagong application
+    submitted_at: nowISO()
+  };
+
+  // save to LocalStorage
+  const arr = loadApps(); 
+  arr.push(rec); 
+  saveApps(arr);
+  renderApps(); 
+  renderTracking();
+
+  // --- EMAILJS: send to applicant (user) ---
+  emailjs.send("service_rmp2o8a","template_hdzmxz1",{
+    user_email: "neust.fideljr.roquedc@gmail.com", // <<< palitan mo ng Gmail mo
+    to_email: rec.email,
+    to_name: rec.name,
+    company: rec.company,
+    submitted_at: rec.submitted_at
+  })
+  .then(()=>{ console.log("User email sent."); })
+  .catch(err=>{ console.error("User email failed:", err); });
+
+  // --- EMAILJS: send to admin (default email mo) ---
+  emailjs.send("service_rmp2o8a","template_hakm0af",{
+    admin_email: "neust.fideljr.roquedc@gmail.com", // <<< palitan mo ng Gmail mo
+    applicant_name: rec.name,
+    applicant_email: rec.email,
+    company: rec.company,
+    submitted_at: rec.submitted_at
+  })
+  .then(()=>{ console.log("Admin email sent."); })
+  .catch(err=>{ console.error("Admin email failed:", err); });
+
+  alert('Application submitted successfully!');
+
+  applicationForm.reset(); 
+  selectedCompany=null; 
+  showSection('partners');
+});
+
+function inferAssignmentFromCompany(company){
+if(/nova/i.test(company)) return 'Child Care';
+if(/citycare/i.test(company)) return 'Household Basics';
+if(/prime/i.test(company)) return 'Cooking Essentials';
+return 'General Assistance';
+}
+
+// ---------- Settings ----------
+function loadSettingsForm(){
+auth = loadAuth();
+setUsername.value = auth.username;
+setEmail.value = auth.email;
+setPassword.value = auth.password;
+}
+saveSettings.addEventListener('click', ()=>{
+auth.username = setUsername.value.trim() || 'admin';
+auth.email = setEmail.value.trim() || 'admin@clicktocare.com';
+auth.password = setPassword.value.trim() || 'admin123';
+saveAuth(auth);
+settingsMsg.textContent = 'Saved!';
+setTimeout(()=>settingsMsg.textContent='',2000);
+});
+cancelSettings.addEventListener('click', loadSettingsForm);
+
+logoFile.addEventListener('change', ()=>{
+const f = logoFile.files[0];
+if(!f) return;
+const r = new FileReader();
+r.onload = e=>{ localStorage.setItem(LOGO_KEY, e.target.result); loadLogo(); };
+r.readAsDataURL(f);
+});
+removeLogoBtn.addEventListener('click', ()=>{ localStorage.removeItem(LOGO_KEY); loadLogo(); });
+
+// ---------- Search + Export (Companies) ----------
+searchInput.addEventListener('input', render);
+clearSearch.addEventListener('click', ()=>{ searchInput.value=''; render(); });
+exportCSV.addEventListener('click', ()=>{
+const all = loadAll(); const keys=Object.keys(all);
+if(keys.length===0){ alert('No data'); return; }
+let csv = 'ID,Company,Address,Contact,Needs,Created,Updated\n';
+keys.forEach(k=>{
+const r=all[k];
+csv += `"${r.id}","${(r.company||'').replaceAll('"','""')}","${(r.address||'').replaceAll('"','""')}","${(r.contact||'').replaceAll('"','""')}","${(r.needs||[]).join(';').replaceAll('"','""')}","${r.createdAt?nowISO(r.createdAt):''}","${r.updatedAt?nowISO(r.updatedAt):''}"\n`;
+});
+const blob=new Blob([csv],{type:'text/csv'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a'); a.href=url; a.download='companies.csv'; a.click(); URL.revokeObjectURL(url);
+});
+
+// ---------- Tracking (synced to Applications; stable by refId) ----------
+function renderTracking(){
+const apps = [...loadApps()];
+const q = (trackingSearch.value||'').toLowerCase().trim();
+const f = (trackingFilter.value||'').toLowerCase();
+trackingTableBody.innerHTML='';
+let shown=0;
+apps.sort((a,b)=> new Date(b.submitted_at) - new Date(a.submitted_at));
+apps.forEach(a=>{
+const hay = (a.name+' '+a.company+' '+(a.assignment||'')+' '+(a.status||'')).toLowerCase();
+if(q && !hay.includes(q)) return;
+if(f && (a.status||'').toLowerCase()!==f) return;
+shown++;
+const tr=document.createElement('tr');
+tr.innerHTML=`
+<td class="small">${escapeHtml(a.submitted_at||'')}</td>
+<td>${escapeHtml(a.name||'')}</td>
+<td>${escapeHtml(a.company||'')}</td>
+<td>${escapeHtml(a.assignment||'')}</td>
+<td>${pill(a.status)}</td>
+`;
+trackingTableBody.appendChild(tr);
+});
+trackingCount.textContent = `${shown} record(s) shown • Total: ${loadApps().length}`;
+if(shown===0) trackingTableBody.innerHTML = `<tr><td colspan="5" class="small">No records</td></tr>`;
+}
+trackingFilter.addEventListener('change', renderTracking);
+trackingSearch.addEventListener('input', renderTracking);
+trackingClear.addEventListener('click', ()=>{ trackingSearch.value=''; trackingFilter.value=''; renderTracking(); });
+
+// ---------- Init ----------
+ensureSample();
+const sess = loadSession();
+if(sess.mode==='admin') enterAdmin();
+else if(sess.mode==='user') enterUser();
+else logout();
+showSection(sess.section||'about');
+})();
+</script>
+</body>
+</html>
